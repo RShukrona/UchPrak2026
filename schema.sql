@@ -77,4 +77,23 @@ INSERT INTO statuses(name,description) VALUES
 ('Готова','Ремонт завершён, оборудование готово'),
 ('Закрыта','Заявка полностью завершена'),
 ('Отменена','Заявка отменена');
+
+-- Demo accounts for first-run login checks.
+-- Plain passwords are upgraded to secure hashes after the first successful login.
+INSERT INTO clients (name, contact_person, email, phone, password, address)
+VALUES ('ООО Ромашка', 'Иванов Иван', 'ivanov@romashka.ru',
+        '+7 900 000-00-01', 'Client123!', 'г. Москва')
+ON CONFLICT (email) DO NOTHING;
+
+INSERT INTO employees (full_name, position, phone, email, password, specialization)
+VALUES ('Сергеев Сергей', 'Инженер', '+7 900 000-00-02',
+        'sergeev@derzhava.ru', 'Engineer123!', 'Ремонт оборудования')
+ON CONFLICT (email) DO NOTHING;
+
+INSERT INTO equipment (client_id, model_name, equipment_type, serial_number, production_year)
+SELECT c.id, 'Компрессор К-100', 'Компрессор', 'DEMO-K100-001', 2022
+FROM clients c
+WHERE c.email = 'ivanov@romashka.ru'
+ON CONFLICT (serial_number) DO NOTHING;
+
 COMMIT;
