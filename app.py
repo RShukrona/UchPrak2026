@@ -12,7 +12,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import db
 
-load_dotenv()
+load_dotenv(override=True)
 logging.basicConfig(level=logging.INFO)
 
 app = Flask(__name__)
@@ -112,6 +112,15 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
+        # Admin from .env has priority over database accounts.
+        if (email == ADMIN_EMAIL and ADMIN_PASSWORD
+                and hmac.compare_digest(password, ADMIN_PASSWORD)):
+            session.clear()
+            session.update(user_id=999999, full_name="Администратор СК ДЕРЖАВА",
+                           email=ADMIN_EMAIL, role="admin")
+            flash("Вы вошли как администратор.", "success")
+            return redirect(url_for("dashboard"))
+
         try:
             user = db.fetch_one(
                 """SELECT id, name AS full_name, email, phone, password, 'client' AS role
@@ -130,14 +139,6 @@ def login():
                 session.update(user_id=user["id"], full_name=user["full_name"],
                                email=user["email"], role=user["role"])
                 flash("Вы успешно вошли в систему.", "success")
-                return redirect(url_for("dashboard"))
-
-            if (not user and email == ADMIN_EMAIL and ADMIN_PASSWORD
-                    and hmac.compare_digest(password, ADMIN_PASSWORD)):
-                session.clear()
-                session.update(user_id=999999, full_name="Администратор СК ДЕРЖАВА",
-                               email=ADMIN_EMAIL, role="admin")
-                flash("Вы вошли как администратор.", "success")
                 return redirect(url_for("dashboard"))
         except psycopg2.Error:
             app.logger.exception("Login database error")
